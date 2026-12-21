@@ -1,0 +1,32 @@
+# Bai tap 2 - cac lenh da chay tren VPS staging-vps (Ubuntu 22.04), dang nhap bang root
+# Tu may ca nhan:
+ssh root@192.168.122.50
+
+# 1. Tao user deploy va cap quyen sudo
+adduser --disabled-password --gecos "" deploy
+passwd deploy                                  # dat mat khau cho deploy (sudo se hoi mat khau nay)
+usermod -aG sudo deploy
+id deploy
+
+# 2. Cai Docker Engine + Docker Compose plugin tu repo chinh thuc cua Docker
+apt-get update
+apt-get install -y ca-certificates curl
+install -m 0755 -d /etc/apt/keyrings
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+chmod a+r /etc/apt/keyrings/docker.asc
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" > /etc/apt/sources.list.d/docker.list
+apt-get update
+apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+systemctl enable --now docker
+systemctl is-active docker
+
+# 3. Them deploy vao group docker (chay docker khong can sudo)
+usermod -aG docker deploy
+id deploy
+
+# 4. Kiem tra duoi quyen user deploy (dang nhap lai de nhan group moi)
+ssh deploy@192.168.122.50
+docker --version
+docker compose version
+sudo -l
+docker run --rm hello-world

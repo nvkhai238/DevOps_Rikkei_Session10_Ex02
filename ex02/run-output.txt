@@ -1,0 +1,98 @@
+root@staging-vps:~# adduser --disabled-password --gecos "" deploy
+Adding user `deploy' ...
+Adding new group `deploy' (1001) ...
+Adding new user `deploy' (1001) with group `deploy' ...
+Creating home directory `/home/deploy' ...
+Copying files from `/etc/skel' ...
+root@staging-vps:~# passwd deploy
+passwd: password updated successfully
+root@staging-vps:~# usermod -aG sudo deploy
+root@staging-vps:~# id deploy
+uid=1001(deploy) gid=1001(deploy) groups=1001(deploy),27(sudo)
+root@staging-vps:~# apt-get update -qq && apt-get install -y -qq ca-certificates curl >/dev/null && echo ok
+ok
+root@staging-vps:~# install -m 0755 -d /etc/apt/keyrings
+root@staging-vps:~# curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc && chmod a+r /etc/apt/keyrings/docker.asc
+root@staging-vps:~# echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" > /etc/apt/sources.list.d/docker.list; cat /etc/apt/sources.list.d/docker.list
+deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu jammy stable
+root@staging-vps:~# apt-get update 2>&1 | grep -i docker
+Get:1 https://download.docker.com/linux/ubuntu jammy InRelease [48.5 kB]
+Get:2 https://download.docker.com/linux/ubuntu jammy/stable amd64 Packages [96.1 kB]
+root@staging-vps:~# DEBIAN_FRONTEND=noninteractive apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin 2>&1 | grep -E "^(Setting up (docker|containerd)|Created symlink)"
+Setting up docker-buildx-plugin (0.39.1-1~ubuntu.22.04~jammy) ...
+Setting up containerd.io (2.4.3-1~ubuntu.22.04~jammy) ...
+Created symlink /etc/systemd/system/multi-user.target.wants/containerd.service → /lib/systemd/system/containerd.service.
+Setting up docker-compose-plugin (5.8.1-1~ubuntu.22.04~jammy) ...
+Setting up docker-ce-cli (5:29.10.2-1~ubuntu.22.04~jammy) ...
+Setting up docker-ce-rootless-extras (5:29.10.2-1~ubuntu.22.04~jammy) ...
+Setting up docker-ce (5:29.10.2-1~ubuntu.22.04~jammy) ...
+Created symlink /etc/systemd/system/multi-user.target.wants/docker.service → /lib/systemd/system/docker.service.
+Created symlink /etc/systemd/system/sockets.target.wants/docker.socket → /lib/systemd/system/docker.socket.
+root@staging-vps:~# systemctl enable --now docker && systemctl is-active docker
+Synchronizing state of docker.service with SysV service script with /lib/systemd/systemd-sysv-install.
+Executing: /lib/systemd/systemd-sysv-install enable docker
+active
+root@staging-vps:~# usermod -aG docker deploy
+root@staging-vps:~# id deploy
+uid=1001(deploy) gid=1001(deploy) groups=1001(deploy),27(sudo),998(docker)
+
+kaisento@fedora:~$ ssh deploy@192.168.122.50
+ System information as of Mon Dec 21 22:59:10 +07 2026
+
+  System load:  0.17              Processes:             122
+  Usage of /:   9.5% of 19.20GB   Users logged in:       0
+  Memory usage: 6%                IPv4 address for eth1: 10.0.2.15
+  Swap usage:   0%                IPv6 address for eth1: fec0::5054:ff:fe10:51
+
+
+Expanded Security Maintenance for Applications is not enabled.
+
+18 updates can be applied immediately.
+18 of these updates are standard security updates.
+To see these additional updates run: apt list --upgradable
+
+Enable ESM Apps to receive additional future security updates.
+See https://ubuntu.com/esm or run: sudo pro status
+
+New release '24.04.5 LTS' available.
+Run 'do-release-upgrade' to upgrade to it.
+
+
+
+The programs included with the Ubuntu system are free software;
+the exact distribution terms for each program are described in the
+individual files in /usr/share/doc/*/copyright.
+
+Ubuntu comes with ABSOLUTELY NO WARRANTY, to the extent permitted by
+applicable law.
+
+whoami
+groups
+docker --version
+docker compose version
+docker run --rm hello-world | head -3
+exit
+To run a command as administrator (user "root"), use "sudo <command>".
+See "man sudo_root" for details.
+
+deploy@staging-vps:~$ whoami
+deploy
+deploy@staging-vps:~$ groups
+deploy sudo docker
+deploy@staging-vps:~$ docker --version
+Docker version 29.10.2, build 57d3ebd
+deploy@staging-vps:~$ docker compose version
+Docker Compose version v5.8.1
+deploy@staging-vps:~$ docker run --rm hello-world | head -3
+Unable to find image 'hello-world:latest' locally
+latest: Pulling from library/hello-world
+
+4f55086f7dd0: Pulling fs layer 4f55086f7dd0: Downloading [==================================================>]  2.415kB/2.415kB4f55086f7dd0: Download complete 4f55086f7dd0: Pull complete 
+d5e71e642bf5: Download complete Digest: sha256:8c1bdbe92e92a6c632bd8ece95b3547a40c7607df1e44fd91f649a030a4abdd1
+Status: Downloaded newer image for hello-world:latest
+
+Hello from Docker!
+This message shows that your installation appears to be working correctly.
+deploy@staging-vps:~$ exit
+logout
+Connection to 192.168.122.50 closed.
